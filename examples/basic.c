@@ -1,0 +1,9 @@
+#include "mathstride.h"
+#include <assert.h>
+int main(void) {
+    double x[]={1,2,3},y[]={5,7,9},out[5];
+    assert(mt_summary(x,3,out,5)==1 && out[1]==2);
+    assert(mt_fit(x,3,y,3,out,2)==1 && out[0]==2 && out[1]==3);
+    assert(mt_multiply(x,3,y,3,1,3,1,out,1)==1 && out[0]==46);
+    return 0;
+}

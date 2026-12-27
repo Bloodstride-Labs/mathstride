@@ -1,0 +1,81 @@
+namespace mathstride
+
+priv fn finite(x: [f64]) -> bool {
+    for i in 0..x.len {
+        if !x[i].is_finite() { return false }
+    }
+    true
+}
+
+// Welford recurrence. Variance is divided by N.
+@export("mt_summary")
+pub fn summary(x: [f64], mut out: [f64]) -> i32 {
+    if x.len == 0 || out.len < 5 || !finite(x) { return -1 }
+    let mean: f64 = 0.0
+    let m2: f64 = 0.0
+    let lo = x[0]
+    let hi = x[0]
+    let sum: f64 = 0.0
+    let correction: f64 = 0.0
+    for i in 0..x.len {
+        let v = x[i]
+        if v < lo { lo = v }
+        if v > hi { hi = v }
+        let d = v - mean
+        mean += d / (i+1).to_f64()
+        m2 += d * (v - mean)
+        let adjusted = v - correction
+        let next = sum + adjusted
+        correction = (next - sum) - adjusted
+        sum = next
+    }
+    if !sum.is_finite() || !mean.is_finite() || !m2.is_finite() { return -2 }
+    out[0] = sum
+    out[1] = mean
+    out[2] = m2 / x.len.to_f64()
+    out[3] = lo
+    out[4] = hi
+    1
+}
+
+@export("mt_multiply")
+pub fn multiply(a: [f64], b: [f64], m: u32, k: u32, n: u32, mut dst: [f64]) -> i32 {
+    let rows = m.to_u64()
+    let inner = k.to_u64()
+    let cols = n.to_u64()
+    if rows == 0 || inner == 0 || cols == 0 || rows*inner != a.len ||
+       inner*cols != b.len || rows*cols != dst.len || !finite(a) || !finite(b) { return -1 }
+    for i in 0..rows {
+        for j in 0..cols {
+            let total: f64 = 0.0
+            for l in 0..inner { total += a[i*inner+l]*b[l*cols+j] }
+            if !total.is_finite() { return -2 }
+            dst[i*cols+j] = total
+        }
+    }
+    1
+}
+
+@export("mt_fit")
+pub fn linear_fit(x: [f64], y: [f64], mut dst: [f64]) -> i32 {
+    if x.len < 2 || x.len != y.len || dst.len < 2 || !finite(x) || !finite(y) { return -1 }
+    let mx: f64 = 0.0
+    let my: f64 = 0.0
+    let xx: f64 = 0.0
+    let xy: f64 = 0.0
+    for i in 0..x.len {
+        let dx = x[i]-mx
+        let count = (i+1).to_f64()
+        mx += dx/count
+        my += (y[i]-my)/count
+        xx += dx*(x[i]-mx)
+        xy += dx*(y[i]-my)
+    }
+    if xx <= 0.0 || !xx.is_finite() { return -2 }
+    let slope = xy/xx
+    let intercept = my - slope*mx
+    if !slope.is_finite() || !intercept.is_finite() { return -2 }
+    dst[0] = slope
+    dst[1] = intercept
+    1
+}

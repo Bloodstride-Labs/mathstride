@@ -1,2 +1,63 @@
-# mathstride
-Summarize numeric data, fit a line and multiply rectangular matrices in double precision. Built in Blood.
+# Mathstride
+
+Summarize numeric data, fit a line and multiply rectangular matrices in double precision. The core is written in Blood. The native C API and the browser module use the same implementation.
+
+[Live demo](https://bloodstride-labs.vercel.app/mathstride) · [C header](mathstride.h) · [Contribute](CONTRIBUTING.md) · [Discussions](https://github.com/Bloodstride-Labs/mathstride/discussions)
+
+## Quickstart
+
+Use Node.js 22+ and the bundled WebAssembly module. No compiler is required for this example.
+
+```sh
+git clone https://github.com/Bloodstride-Labs/mathstride.git
+cd mathstride
+node tests/check.mjs
+```
+
+Save this as `example.mjs` in the checkout root and run `node example.mjs` from that directory. The file writers overwrite the example filename.
+
+```js
+import {readFile} from 'node:fs/promises'
+import {createMathstride} from './web/mathstride.mjs'
+const lib = await createMathstride(await readFile('./web/mathstride.wasm'))
+const x = Float64Array.of(1, 2, 3)
+const y = Float64Array.of(5, 7, 9)
+console.log(lib.summary(x)) // sum 6, mean 2, population variance 2/3
+console.log(lib.fit(x, y)) // slope 2, intercept 3
+console.log([...lib.multiply(x, y, 1, 3, 1)]) // [46]
+```
+
+To run the demo locally, serve the web directory with `python -m http.server 8000 --bind 127.0.0.1 --directory web` and open <http://127.0.0.1:8000/>.
+
+## Input contract
+
+The summary uses compensated summation and Welford population variance. Least squares requires paired values and nonconstant x. Matrix inputs use row-major storage and positive dimensions. The browser adapter returns fresh typed arrays and caps scratch space at 128 MiB per call.
+
+### Public functions
+
+- `summary(values)` returns sum, mean, variance, min and max. Use a nonempty Float64Array.
+- `fit(x,y)` returns slope and intercept for a line with an intercept. Both arrays must have equal length of at least two.
+- `multiply(a,b,m,k,n)` multiplies an m × k matrix by a k × n matrix and returns an m × n Float64Array.
+
+The JavaScript API rejects invalid shapes, nonfinite values, degenerate fits and arithmetic overflow. Native functions return 1 on success, −1 for invalid input and −2 for numeric failure. Discard the output buffer after a failed native call. Floating-point rounding still applies.
+
+## Native build
+
+Use Blood 0.0.25 with Clang 16+ and wasm-ld on PATH. The compiler is pre-alpha. On Windows use the Visual Studio C++ tools, Windows SDK and lld-link. Run from the checkout root.
+
+```sh
+cd native
+blood check
+blood lint
+blood test
+blood build mathstride --emit cdylib --opt 3 --emit-header ../mathstride.h -o ../mathstride.so
+blood build mathstride --emit cdylib --opt 3 --target wasm32-unknown-unknown -o ../web/mathstride.wasm
+cd ..
+clang -I. examples/basic.c ./mathstride.so -o basic
+LD_LIBRARY_PATH="$PWD" ./basic
+node tests/check.mjs
+```
+
+On Windows use a .dll output and compile with `clang -I. examples/basic.c mathstride.lib -o basic.exe`. Run `.\basic.exe`. The [verification workflow](.github/workflows/verify.yml) checks both targets.
+
+[MIT license](LICENSE) · [Bloodstride Labs](https://bloodstride-labs.vercel.app/)
