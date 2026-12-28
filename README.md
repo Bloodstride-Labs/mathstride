@@ -6,6 +6,13 @@ Compare paired measurements, summarize numeric data, fit a line and multiply rec
 
 [Implementation roadmap](ROADMAP.md) · [Live demo](https://mathstride.vercel.app/#demo)
 
+
+**[Open the workbench · Backtest a forecast](https://mathstride.vercel.app/workbench/)**
+
+Compare an expanding linear trend with a last-value baseline on unseen observations. Inspect errors for each holdout period. Enter a chronological series of finite numbers separated by commas or newlines. Each fold uses only earlier data. Incomplete final windows are excluded.
+
+For a local preview, run `python -m http.server 8000 --bind 127.0.0.1 --directory web` from this checkout and open [the local workbench](http://127.0.0.1:8000/workbench/). Run `node tests/workbench.mjs` to exercise the sample and error cases.
+
 ## Evaluate forecasts on held-out data
 
 Compare forecast errors against an optional baseline and identify the largest miss. The new Blood kernel computes mean absolute error, root mean squared error and signed bias without directly squaring large residuals.
