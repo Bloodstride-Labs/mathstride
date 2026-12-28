@@ -44,3 +44,16 @@ test "errors distinguish bias from magnitude" {
     assert errors(a,b,mut out) == 1
     assert out[0] == 1.0 && out[1] == 1.0 && out[2] == 0.0
 }
+
+test "quantiles preflight buffers and retain request order" {
+    let values: Vec<f64> = [9.0,1.0,5.0,3.0]
+    let probs: Vec<f64> = [1.0,0.25,0.5,0.0,0.5]
+    let invalid: Vec<f64> = [0.0,1.01]
+    let buf = Vec.filled<f64>(9,77.0)
+    assert quantiles(values,invalid,mut buf) == -1
+    assert quantiles(values,probs,mut buf[0..8]) == -1
+    for i in 0..9 { assert buf[i] == 77.0 }
+    assert quantiles(values,probs,mut buf) == 1
+    assert buf[0] == 9.0 && buf[1] == 2.5 && buf[2] == 4.0
+    assert buf[3] == 1.0 && buf[4] == 4.0 && values[0] == 9.0
+}

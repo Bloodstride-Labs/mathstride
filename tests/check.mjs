@@ -72,3 +72,27 @@ console.log('200 paired reference cases and boundary checks passed')
   assert.throws(()=>lib.errors(arr(1e308),arr(-1e308)))
   assert.throws(()=>lib.errors(arr(2),arr(NaN)))
 }
+
+{
+  const requested=arr(0,.25,.5,1)
+  assert.deepEqual([...lib.quantiles(arr(9,1,5,3),requested)],[1,2.5,4,9])
+  assert.equal(lib.median(arr(-Number.MAX_VALUE,Number.MAX_VALUE)),0)
+  assert.equal(lib.median(arr(3)),3)
+  const ps=arr(77,1,.99,.5,0,.5,.01,.25,.75).subarray(1)
+  for(const size of [...Array.from({length:100},(_,i)=>i+1),1025,8192]){
+    const values=Float64Array.from({length:size+1},(_,i)=>((i*911)%97)-53).subarray(1)
+    const saved=values.slice(),sorted=values.slice().sort()
+    const actual=lib.quantiles(values,ps)
+    for(const [i,p] of ps.entries()){
+      const pos=p*(size-1),k=Math.floor(pos),delta=pos-k
+      close(actual[i],sorted[k]*(1-delta)+sorted[Math.ceil(pos)]*delta)
+    }
+    assert.deepEqual(values,saved)
+    assert.equal(lib.median(values),actual[2])
+  }
+  for(const bad of [arr(-.01),arr(1.01),arr(NaN),arr(Infinity),arr()])
+    assert.throws(()=>lib.quantiles(arr(1,2),bad))
+  assert.throws(()=>lib.quantiles(arr(0,NaN),requested))
+  assert.throws(()=>lib.median(arr()))
+  console.log('816 interpolated quantile comparisons and error cases passed')
+}

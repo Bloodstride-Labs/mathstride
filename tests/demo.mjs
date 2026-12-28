@@ -30,3 +30,7 @@ assert.equal(predictor.value,'')
 assert.equal(divisor.value,'0')
 assert.match(preview.textContent,/slope +1\nintercept +1/)
 console.log('Calibration, covariance, error and reset checks passed')
+
+assert.match(preview.textContent,/median +3/)
+assert.match(preview.textContent,/p95 +4[.]8/)
+assert.match(preview.textContent,/p99 +4[.]96/)

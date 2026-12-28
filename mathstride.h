@@ -26,6 +26,7 @@ extern int32_t mt_errors(const double *actual_ptr, size_t actual_len, const doub
 extern int32_t mt_fit(const double *x_ptr, size_t x_len, const double *y_ptr, size_t y_len, double *dst_ptr, size_t dst_len);
 extern int32_t mt_multiply(const double *a_ptr, size_t a_len, const double *b_ptr, size_t b_len, uint32_t m, uint32_t k, uint32_t n, double *dst_ptr, size_t dst_len);
 extern int32_t mt_paired(const double *x_ptr, size_t x_len, const double *y_ptr, size_t y_len, uint32_t ddof, double *dst_ptr, size_t dst_len);
+extern int32_t mt_quantiles(const double *x_ptr, size_t x_len, const double *probabilities_ptr, size_t probabilities_len, double *buf_ptr, size_t buf_len);
 extern int32_t mt_summary(const double *x_ptr, size_t x_len, double *out_ptr, size_t out_len);
 
 /* Embedding runtime: a foreign thread registers its exit hook (its arena is adopted

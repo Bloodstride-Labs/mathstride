@@ -7,5 +7,8 @@ int main(void) {
     assert(mt_multiply(x,3,y,3,1,3,1,out,1)==1 && out[0]==46);
     assert(mt_paired(x,3,y,3,1,out,2)==1 && out[0]==2 && out[1]>0.999999);
     assert(mt_errors(x,3,y,3,out,3)==1 && out[2]==5);
+    double probabilities[]={0.75,0.5};
+    assert(mt_quantiles(x,3,probabilities,2,out,5)==1);
+    assert(out[0]==2.5 && out[1]==2);
     return 0;
 }

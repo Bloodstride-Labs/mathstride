@@ -58,6 +58,21 @@ console.log(lib.fit(reference, readings)) // slope 2, intercept 1
 
 The native `mt_paired` writes covariance and correlation to two doubles. Status 1 means both are defined. Status 2 means the second slot is a placeholder zero and must be ignored. Use separate input and output buffers. Invalid arguments return −1. Arithmetic overflow or a collapsed nonconstant sum of squares returns −2. The adapter throws on these failures. Centering uses offsets from the first pair. Tests allow absolute or relative error of 1e−12 on the reference fixtures. Extreme magnitudes can still overflow or underflow intermediate products.
 
+## Estimate latency percentiles
+
+Sort a copy once and read several percentiles in the requested order. Repeated probabilities are allowed.
+
+~~~js
+const ms = Float64Array.of(9, 1, 5, 3)
+const qs = lib.quantiles(ms, Float64Array.of(0, .25, .5, 1))
+console.log([...qs]) // [1, 2.5, 4, 9]
+console.log(lib.median(ms)) // 4
+~~~
+
+The estimator interpolates between sorted neighbors at index (N−1)p. Use nonempty finite Float64Array inputs and probabilities from 0 to 1 inclusive. The result is an owned array. The demo shows the median, p95 and p99 of the measurement column.
+
+Native mt_quantiles requires N + Q doubles of separate output storage for N observations and Q requests. The first Q elements contain results. The tail is scratch. Success returns 1. Invalid inputs, insufficient capacity or more than 2³²−1 values return −1 before writes. The iterative heap sort takes O(N log N + Q) time. The WebAssembly adapter counts the copy and workspace toward its 128 MiB cap.
+
 ## Input contract
 
 The summary uses compensated summation and Welford population variance. Least squares requires paired values and nonconstant x. Matrix inputs use row-major storage and positive dimensions. The browser adapter returns fresh typed arrays and caps scratch space at 128 MiB per call.
