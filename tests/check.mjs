@@ -215,3 +215,18 @@ console.log('200 paired reference cases and boundary checks passed')
   assert.throws(()=>lib.leastSquares(matrix,targets,0))
   assert.throws(()=>lib.leastSquares(matrix,targets,3,{tolerance:NaN}))
 }
+
+{
+  const x=Float64Array.of(1,2,1,2,3,1,3,4,1,4,5,1),y=Float64Array.of(3,5,7,9)
+  const model=lib.ridge(x,y,3)
+  assert.ok(Math.abs(model.coefficients[0]-model.coefficients[1])<1e-10)
+  assert.ok(Math.abs(model.coefficients[2])<1e-10)
+  const expected=model.predict(x)
+  model.coefficients.fill(99)
+  assert.deepEqual(model.predict(x),expected)
+  assert.throws(()=>model.predict(Float64Array.of(2)))
+  assert.throws(()=>lib.ridge(x,y,3,{penalty:-1}))
+  assert.throws(()=>lib.ridge(x,y,3,{penalty:0}))
+  const fixed=lib.ridge(x,new Float64Array(4).fill(12),3)
+  assert.ok(Math.abs(fixed.intercept-12)<1e-9)
+}
