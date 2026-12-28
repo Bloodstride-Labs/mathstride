@@ -157,3 +157,62 @@ pub fn errors(actual: [f64], predicted: [f64], mut out: [f64]) -> i32 {
     out[2] = bias
     1
 }
+
+// Iterative max-heap. The first n elements are sorted in place.
+priv fn sift_down(mut xs: [f64], root: u64, n: u64) {
+    let i = root
+    while 2*i+1 < n {
+        let child = 2*i+1
+        if child+1 < n && xs[child+1] > xs[child] { child += 1 }
+        if xs[i] >= xs[child] { return }
+        let tmp = xs[i]
+        xs[i] = xs[child]
+        xs[child] = tmp
+        i = child
+    }
+}
+
+// The caller owns a disjoint workspace of n + probabilities.len doubles.
+// Sort once in the tail, then return the requested quantiles in the prefix.
+@export("mt_quantiles")
+pub fn quantiles(x: [f64], probabilities: [f64], mut buf: [f64]) -> i32 {
+    let n = x.len
+    let q = probabilities.len
+    if n == 0 || q == 0 || n > 4294967295 || q > buf.len ||
+       n > buf.len-q || !finite(x) || !finite(probabilities) { return -1 }
+    for i in 0..q {
+        if probabilities[i] < 0.0 || probabilities[i] > 1.0 { return -1 }
+    }
+    for i in 0..n { buf[q+i] = x[i] }
+    let parent = n/2
+    while parent > 0 {
+        parent -= 1
+        sift_down(mut buf[q..q+n],parent,n)
+    }
+    let stop = n
+    while stop > 1 {
+        stop -= 1
+        let top = buf[q]
+        buf[q] = buf[q+stop]
+        buf[q+stop] = top
+        sift_down(mut buf[q..q+n],0,stop)
+    }
+    for i in 0..q {
+        let pos = probabilities[i]*(n-1).to_f64()
+        let low = pos.to_u64()
+        let fraction = pos-low.to_f64()
+        let a = buf[q+low]
+        if low+1 == n || fraction == 0.0 {
+            buf[i] = a
+        } else {
+            let b = buf[q+low+1]
+            // Avoid overflow in b-a for opposite signs.
+            if a < 0.0 && b > 0.0 {
+                buf[i] = (1.0-fraction)*a + fraction*b
+            } else {
+                buf[i] = a + fraction*(b-a)
+            }
+        }
+    }
+    1
+}
