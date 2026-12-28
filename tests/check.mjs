@@ -60,3 +60,15 @@ for (const args of [[arr(1),arr(1),1],[arr(1),high],[high,high,2],[high,high,-1]
   assert.throws(()=>lib.paired(...args),RangeError)
 }
 console.log('200 paired reference cases and boundary checks passed')
+
+{
+  const result=lib.errors(arr(2,4,6),arr(3,4,5))
+  close(result.mae,2/3)
+  close(result.rmse,Math.sqrt(2/3))
+  close(result.bias,0)
+  assert.deepEqual(lib.errors(arr(7),arr(7)),{mae:0,rmse:0,bias:0})
+  assert.equal(lib.errors(arr(0),arr(-1e250)).rmse,1e250)
+  assert.throws(()=>lib.errors(arr(3),arr(4,5)))
+  assert.throws(()=>lib.errors(arr(1e308),arr(-1e308)))
+  assert.throws(()=>lib.errors(arr(2),arr(NaN)))
+}

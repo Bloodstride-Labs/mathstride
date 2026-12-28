@@ -123,3 +123,37 @@ pub fn paired(x: [f64], y: [f64], ddof: u32, mut dst: [f64]) -> i32 {
     dst[1] = r
     1
 }
+
+// Online means and a scaled sum of squares avoid squaring large residuals.
+@export("mt_errors")
+pub fn errors(actual: [f64], predicted: [f64], mut out: [f64]) -> i32 {
+    if actual.len == 0 || actual.len != predicted.len || out.len < 3 { return -1 }
+    let mae: f64 = 0.0
+    let bias: f64 = 0.0
+    let scale: f64 = 0.0
+    let squares: f64 = 0.0
+    for i in 0..actual.len {
+        if !actual[i].is_finite() || !predicted[i].is_finite() { return -1 }
+        let residual = predicted[i]-actual[i]
+        if !residual.is_finite() { return -2 }
+        let a = residual
+        if a < 0.0 { a = -a }
+        let k = (i+1).to_f64()
+        mae += (a-mae)/k
+        bias += residual/k - bias/k
+        if a > scale {
+            let ratio = scale/a
+            squares = 1.0+squares*ratio*ratio
+            scale = a
+        } else if a > 0.0 {
+            let ratio = a/scale
+            squares += ratio*ratio
+        }
+    }
+    let rmse = scale*(squares/actual.len.to_f64()).sqrt()
+    if !rmse.is_finite() || !bias.is_finite() || !mae.is_finite() { return -2 }
+    out[0] = mae
+    out[1] = rmse
+    out[2] = bias
+    1
+}
