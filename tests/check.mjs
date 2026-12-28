@@ -185,3 +185,14 @@ console.log('200 paired reference cases and boundary checks passed')
   assert.throws(()=>lib.backtest(x,y,{initial:4,window:5}))
   assert.throws(()=>lib.backtest(x.fill(0),y,opts))
 }
+
+{
+  const x=Float64Array.from({length:51},(_,i)=>i-25),y=Float64Array.from(x,v=>2*v+3+Math.sin(v))
+  y[45]+=500
+  const fit=lib.robustFit(x,y)
+  assert.ok(fit.converged&&fit.weights[45]<0.1)
+  assert.ok(Math.abs(fit.slope-2)<Math.abs(lib.fit(x,y).slope-2))
+  assert.equal(lib.robustFit(x,y,{maxIterations:1}).converged,false)
+  assert.throws(()=>lib.robustFit(x,y,{delta:0}))
+  assert.equal(lib.robustFit(x,Float64Array.from(x,v=>2*v)).slope,2)
+}

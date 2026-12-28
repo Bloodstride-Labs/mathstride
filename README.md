@@ -188,3 +188,7 @@ The workflow subpath exports run for the file workflow. Use `python tests/packag
 ## Test a calibration on later observations
 
 Use `api.backtest(x, y, {initial:100, window:60, block:10})` with ordered Float64Arrays. The first fit uses rows 40–99 to predict 100–109. Each fold advances by ten and includes only earlier target observations. The last fold can be shorter. Inspect folds for training offsets, coefficients, MAE, RMSE and prediction bias. Overall metrics weight every held-out row equally. The Blood fitting kernel rejects constant predictors. Choose inputs available at prediction time and sort the data before calling.
+
+## Calibrate with occasional outliers
+
+Call `api.robustFit(x,y,{delta:1.345,maxIterations:50})` with paired Float64Arrays. Iteratively reweighted Blood least squares caps the influence of large vertical residuals using a fixed Huber threshold based on the first fit’s residual MAD. If the MAD vanishes, a machine-scale floor is used. Inspect converged and iterations before accepting a model. Weights are from the last fit and residuals are observed minus fitted. Extreme predictor leverage can still distort the estimate. The method is intended for finite, nonconstant predictors.
