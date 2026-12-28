@@ -65,6 +65,25 @@ console.log(lib.fit(reference, readings)) // slope 2, intercept 1
 
 The native `mt_paired` writes covariance and correlation to two doubles. Status 1 means both are defined. Status 2 means the second slot is a placeholder zero and must be ignored. Use separate input and output buffers. Invalid arguments return −1. Arithmetic overflow or a collapsed nonconstant sum of squares returns −2. The adapter throws on these failures. Centering uses offsets from the first pair. Tests allow absolute or relative error of 1e−12 on the reference fixtures. Extreme magnitudes can still overflow or underflow intermediate products.
 
+## Carry a rolling window across batches
+
+~~~js
+const stream = lib.rolling(3)
+stream.push(Float64Array.of(10, 12))
+console.log([...stream.push(Float64Array.of(14, 16))])
+// [3, 12, 2.6666666666666665, 3, 14, 2.6666666666666665]
+stream.reset()
+const readings = Float64Array.of(1, 2, 3, 4, 100)
+console.log(lib.summary(readings).mean) // 22
+console.log(lib.mad(readings)) // { median: 3, mad: 1, zeroSpread: false }
+~~~
+
+Each sample emits count, mean and population variance in a flat Float64Array. Early windows are partial. The tree uses 8 doubles per window slot and logarithmic work per observation. The JavaScript adapter copies state per batch for rollback, so group small reads into batches. Width is limited to one million and scratch to 128 MiB. Empty batches leave state unchanged. Reset clears history.
+
+For C, zero 8 × width state doubles before the first mt_rolling call or reset. Pass three output doubles per input, with disjoint buffers. The state is opaque and must be reused with the same width. On numeric failure discard the output and reset the native state. The JS session retains its previous state on failure.
+
+MAD is the unscaled median of absolute deviations from the median. A zero MAD can occur even with a few outliers. Check zeroSpread before dividing. Native mt_mad requires N+1 scratch doubles, two result slots and an internal N-value deviation vector. The workbench exports a rolling series and robust statistics alongside the forecast report.
+
 ## Estimate latency percentiles
 
 Sort a copy once and read several percentiles in the requested order. Repeated probabilities are allowed.

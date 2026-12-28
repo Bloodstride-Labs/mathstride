@@ -13,5 +13,8 @@ int main(void) {
     double w[]={1,0,1};
     assert(mt_weighted_fit(x,3,y,3,w,3,out,2)==1 && out[0]==2);
     assert(mt_weighted_errors(x,3,y,3,w,3,out,3)==1 && out[2]==5);
+    double state[16]={0}, rolling[9], tmp[4];
+    assert(mt_rolling(x,3,2,state,16,rolling,9)==1 && rolling[7]==2.5);
+    assert(mt_mad(x,3,tmp,4,out,2)==1 && out[0]==2 && out[1]==1);
     return 0;
 }

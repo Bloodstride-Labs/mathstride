@@ -14,3 +14,7 @@ await assert.rejects(check({series:'1,,2'}))
 await assert.rejects(check({horizon:500}))
 
 console.log('Mathstride workbench checks passed')
+
+assert.deepEqual(result.report.rolling[1],{count:2,mean:11,variance:1})
+assert.equal(result.report.window,3)
+assert.ok(result.report.robust.mad>0)
