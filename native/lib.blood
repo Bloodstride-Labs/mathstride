@@ -368,3 +368,58 @@ pub fn mad(x: [f64], mut scratch: [f64], mut out: [f64]) -> i32 {
     out[1] = scratch[0]
     1
 }
+
+// Train only on the supplied row-major matrix. A constant column uses scale 1.
+@export("mt_scaler")
+pub fn scaler(x: [f64], columns: u32, mut params: [f64]) -> i32 {
+    let k = columns.to_u64()
+    if k == 0 || x.len == 0 || x.len%k != 0 || params.len < 2*k || !finite(x) { return -1 }
+    let rows = x.len/k
+    for j in 0..k {
+        let origin = x[j]
+        let mean: f64 = 0.0
+        let scale: f64 = 0.0
+        let mass: f64 = 0.0
+        for i in 0..rows {
+            let delta = x[i*k+j]-origin
+            if !delta.is_finite() { return -2 }
+            mean += (delta-mean)/(i+1).to_f64()
+        }
+        for i in 0..rows {
+            let dev = (x[i*k+j]-origin)-mean
+            if dev < 0.0 { dev = -dev }
+            if dev > scale {
+                let ratio = scale/dev
+                mass = 1.0+mass*ratio*ratio
+                scale = dev
+            } else if dev > 0.0 {
+                let ratio = dev/scale
+                mass += ratio*ratio
+            }
+        }
+        let sd = if scale == 0.0 { 1.0 } else { scale*(mass/rows.to_f64()).sqrt() }
+        if !sd.is_finite() || sd <= 0.0 || !(origin+mean).is_finite() { return -2 }
+        params[j] = origin+mean
+        params[k+j] = sd
+    }
+    1
+}
+
+@export("mt_transform")
+pub fn transform(x: [f64], params: [f64], inverse: u32, mut out: [f64]) -> i32 {
+    let k = params.len/2
+    if k == 0 || params.len%2 != 0 || inverse > 1 || x.len == 0 || x.len%k != 0 ||
+       out.len < x.len || !finite(x) || !finite(params) { return -1 }
+    for j in 0..k {
+        if params[k+j] <= 0.0 { return -1 }
+    }
+    for i in 0..x.len {
+        let j = i%k
+        let mean = params[j]
+        let sd = params[j+k]
+        let v = if inverse == 1 { x[i]*sd+mean } else { (x[i]-mean)/sd }
+        if !v.is_finite() { return -2 }
+        out[i] = v
+    }
+    1
+}

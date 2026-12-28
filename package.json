@@ -1,0 +1,26 @@
+{
+  "name": "@bloodstride-labs/mathstride",
+  "version": "0.1.0-rc.1",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "repository": "github:Bloodstride-Labs/mathstride",
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": "./node.mjs",
+    "./workflow": "./tools/analyze.mjs",
+    "./kernel.wasm": "./web/mathstride.wasm",
+    "./browser": "./web/mathstride.mjs"
+  },
+  "files": [
+    "web/mathstride.wasm",
+    "tools/analyze.mjs",
+    "node.mjs",
+    "LICENSE",
+    "README.md",
+    "web/workbench/bridge.mjs",
+    "web/mathstride.mjs"
+  ]
+}
