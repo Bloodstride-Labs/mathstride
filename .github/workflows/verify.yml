@@ -12,6 +12,7 @@ jobs:
         run: |
           node tests/check.mjs
           node --check web/demo.mjs
+          node tests/demo.mjs
       - name: Install the pinned Blood toolchain
         run: |
           mkdir -p "$RUNNER_TEMP/blood"

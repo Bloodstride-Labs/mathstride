@@ -5,5 +5,6 @@ int main(void) {
     assert(mt_summary(x,3,out,5)==1 && out[1]==2);
     assert(mt_fit(x,3,y,3,out,2)==1 && out[0]==2 && out[1]==3);
     assert(mt_multiply(x,3,y,3,1,3,1,out,1)==1 && out[0]==46);
+    assert(mt_paired(x,3,y,3,1,out,2)==1 && out[0]==2 && out[1]>0.999999);
     return 0;
 }

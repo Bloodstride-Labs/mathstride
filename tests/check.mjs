@@ -31,3 +31,32 @@ for(let test=0;test<120;test++){
  }
 }
 console.log('120 matrix products, summary, regression and rejection tests passed')
+
+// Independent two-pass reference over small exact integers.
+function close(a,b) {
+  assert.ok(Math.abs(a-b)<=1e-12*Math.max(1,Math.abs(b)),String(a)+' vs '+b)
+}
+for (let n=2;n<=101;n++) {
+  const x=Float64Array.from({length:n},(_,i)=>(i*13+n)%29)
+  const y=Float64Array.from({length:n},(_,i)=>(i*7+n)%17)
+  const center=a=>{const m=a.reduce((s,t)=>s+t,0)/n;return a.map(v=>v-m)}
+  const a=center(x), b=center(y)
+  const dot=(u,v)=>u.reduce((s,t,i)=>s+t*v[i],0)
+  for (const ddof of [0,1]) {
+    const r=lib.paired(x,y,ddof)
+    close(r.covariance,dot(a,b)/(n-ddof))
+    close(r.correlation,dot(a,b)/Math.sqrt(dot(a,a)*dot(b,b)))
+  }
+}
+const high=arr(-1,1e12+1,1e12+2,1e12+3).subarray(1)
+close(lib.paired(high,arr(5,7,9)).correlation,1)
+close(lib.paired(high,arr(9,7,5),1).correlation,-1)
+assert.equal(lib.paired(high,arr(9,7,5),1).covariance,-2)
+assert.deepEqual(lib.paired(arr(2),arr(4)),{covariance:0,correlation:null})
+assert.deepEqual(lib.paired(high,arr(1,1,1)),{covariance:0,correlation:null})
+assert.equal(lib.paired(arr(-1,0,1),arr(1,0,1)).correlation,0)
+for (const args of [[arr(1),arr(1),1],[arr(1),high],[high,high,2],[high,high,-1],
+  [high,arr(0,Infinity,2)],[arr(1e308,-1e308),arr(0,1)]]) {
+  assert.throws(()=>lib.paired(...args),RangeError)
+}
+console.log('200 paired reference cases and boundary checks passed')

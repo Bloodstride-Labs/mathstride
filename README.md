@@ -1,8 +1,10 @@
 # Mathstride
 
-Summarize numeric data, fit a line and multiply rectangular matrices in double precision. The core is written in Blood. The native C API and the browser module use the same implementation.
+Compare paired measurements, summarize numeric data, fit a line and multiply rectangular matrices in double precision. The core is written in Blood. The native C API and the browser module use the same implementation.
 
-[Live demo](https://bloodstride-labs.vercel.app/mathstride) · [C header](mathstride.h) · [Contribute](CONTRIBUTING.md) · [Discussions](https://github.com/Bloodstride-Labs/mathstride/discussions)
+[C header](mathstride.h) · [Contribute](CONTRIBUTING.md) · [Discussions](https://github.com/Bloodstride-Labs/mathstride/discussions)
+
+[Implementation roadmap](ROADMAP.md) · [Live demo](https://mathstride.vercel.app/#demo)
 
 ## Quickstart
 
@@ -14,7 +16,7 @@ cd mathstride
 node tests/check.mjs
 ```
 
-Save this as `example.mjs` in the checkout root and run `node example.mjs` from that directory. The file writers overwrite the example filename.
+Save this as `example.mjs` in the checkout root and run `node example.mjs` from that directory.
 
 ```js
 import {readFile} from 'node:fs/promises'
@@ -29,6 +31,21 @@ console.log([...lib.multiply(x, y, 1, 3, 1)]) // [46]
 
 To run the demo locally, serve the web directory with `python -m http.server 8000 --bind 127.0.0.1 --directory web` and open <http://127.0.0.1:8000/>.
 
+## Paired measurements
+
+For a calibration check, compare reference values with sensor readings. This example uses the same `lib` as the quickstart.
+
+```js
+const reference = Float64Array.of(2, 4, 6)
+const readings = Float64Array.of(5, 9, 13)
+console.log(lib.paired(reference, readings, 1)) // covariance 8, correlation approximately 1
+console.log(lib.fit(reference, readings)) // slope 2, intercept 1
+```
+
+`paired(x, y, ddof = 0)` divides the centered cross-product by N for a population or N−1 for a sample (`ddof = 1`). Both arrays must be nonempty, finite and equally long. A single observation is valid only in population mode. A constant series yields covariance 0 and correlation `null`. A defined Pearson correlation of zero has a different meaning.
+
+The native `mt_paired` writes covariance and correlation to two doubles. Status 1 means both are defined. Status 2 means the second slot is a placeholder zero and must be ignored. Use separate input and output buffers. Invalid arguments return −1. Arithmetic overflow or a collapsed nonconstant sum of squares returns −2. The adapter throws on these failures. Centering uses offsets from the first pair. Tests allow absolute or relative error of 1e−12 on the reference fixtures. Extreme magnitudes can still overflow or underflow intermediate products.
+
 ## Input contract
 
 The summary uses compensated summation and Welford population variance. Least squares requires paired values and nonconstant x. Matrix inputs use row-major storage and positive dimensions. The browser adapter returns fresh typed arrays and caps scratch space at 128 MiB per call.
@@ -39,7 +56,7 @@ The summary uses compensated summation and Welford population variance. Least sq
 - `fit(x,y)` returns slope and intercept for a line with an intercept. Both arrays must have equal length of at least two.
 - `multiply(a,b,m,k,n)` multiplies an m × k matrix by a k × n matrix and returns an m × n Float64Array.
 
-The JavaScript API rejects invalid shapes, nonfinite values, degenerate fits and arithmetic overflow. Native functions return 1 on success, −1 for invalid input and −2 for numeric failure. Discard the output buffer after a failed native call. Floating-point rounding still applies.
+The JavaScript API rejects invalid shapes, nonfinite values, degenerate fits and arithmetic overflow. Except for the constant-series status described above, native functions return 1 on success, −1 for invalid input and −2 for numeric failure. Discard the output buffer after a failed native call. Floating-point rounding still applies.
 
 ## Native build
 
