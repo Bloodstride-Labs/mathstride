@@ -216,3 +216,90 @@ pub fn quantiles(x: [f64], probabilities: [f64], mut buf: [f64]) -> i32 {
     }
     1
 }
+
+priv fn weight_scale(weights: [f64]) -> f64 {
+    let top: f64 = 0.0
+    for i in 0..weights.len {
+        if weights[i] < 0.0 || !weights[i].is_finite() { return -1.0 }
+        if weights[i] > top { top = weights[i] }
+    }
+    top
+}
+
+@export("mt_weighted_fit")
+pub fn weighted_fit(x: [f64], y: [f64], weights: [f64], mut out: [f64]) -> i32 {
+    if x.len < 2 || x.len != y.len || x.len != weights.len || out.len < 2 ||
+       !finite(x) || !finite(y) { return -1 }
+    let scale = weight_scale(weights)
+    if scale <= 0.0 { return -1 }
+    let origin: u64 = 0
+    while weights[origin] == 0.0 { origin += 1 }
+    let mx: f64 = 0.0
+    let my: f64 = 0.0
+    let total: f64 = 0.0
+    for i in origin..x.len {
+        if weights[i] > 0.0 {
+            let w = weights[i]/scale
+            if w == 0.0 { return -2 }
+            total += w
+            mx += (w/total)*((x[i]-x[origin])-mx)
+            my += (w/total)*((y[i]-y[origin])-my)
+        }
+    }
+    let xx: f64 = 0.0
+    let xy: f64 = 0.0
+    for i in origin..x.len {
+        if weights[i] > 0.0 {
+            let dx = (x[i]-x[origin])-mx
+            let dy = (y[i]-y[origin])-my
+            let w = weights[i]/scale
+            xx += w*dx*dx
+            xy += w*dx*dy
+        }
+    }
+    if xx <= 0.0 || !xx.is_finite() { return -2 }
+    let slope = xy/xx
+    let intercept = (y[origin]-slope*x[origin]) + (my-slope*mx)
+    if !slope.is_finite() || !intercept.is_finite() { return -2 }
+    out[0] = slope
+    out[1] = intercept
+    1
+}
+
+@export("mt_weighted_errors")
+pub fn weighted_errors(actual: [f64], predicted: [f64], weights: [f64], mut out: [f64]) -> i32 {
+    if actual.len != predicted.len || actual.len != weights.len || out.len < 3 ||
+       !finite(actual) || !finite(predicted) { return -1 }
+    let top = weight_scale(weights)
+    if top <= 0.0 { return -1 }
+    let scale: f64 = 0.0
+    for i in 0..actual.len {
+        if weights[i] > 0.0 {
+            let diff = predicted[i]-actual[i]
+            if !diff.is_finite() { return -2 }
+            if diff > scale { scale = diff }
+            if -diff > scale { scale = -diff }
+        }
+    }
+    let total: f64 = 0.0
+    let absolute: f64 = 0.0
+    let square: f64 = 0.0
+    let bias: f64 = 0.0
+    for i in 0..actual.len {
+        if weights[i] > 0.0 {
+            let w = weights[i]/top
+            if w == 0.0 { return -2 }
+            total += w
+            if scale > 0.0 {
+                let value = (predicted[i]-actual[i])/scale
+                bias += w*value
+                square += w*value*value
+                if value < 0.0 { absolute -= w*value } else { absolute += w*value }
+            }
+        }
+    }
+    out[0] = scale*(absolute/total)
+    out[1] = scale*(square/total).sqrt()
+    out[2] = scale*(bias/total)
+    1
+}

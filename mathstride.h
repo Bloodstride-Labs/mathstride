@@ -28,6 +28,8 @@ extern int32_t mt_multiply(const double *a_ptr, size_t a_len, const double *b_pt
 extern int32_t mt_paired(const double *x_ptr, size_t x_len, const double *y_ptr, size_t y_len, uint32_t ddof, double *dst_ptr, size_t dst_len);
 extern int32_t mt_quantiles(const double *x_ptr, size_t x_len, const double *probabilities_ptr, size_t probabilities_len, double *buf_ptr, size_t buf_len);
 extern int32_t mt_summary(const double *x_ptr, size_t x_len, double *out_ptr, size_t out_len);
+extern int32_t mt_weighted_errors(const double *actual_ptr, size_t actual_len, const double *predicted_ptr, size_t predicted_len, const double *weights_ptr, size_t weights_len, double *out_ptr, size_t out_len);
+extern int32_t mt_weighted_fit(const double *x_ptr, size_t x_len, const double *y_ptr, size_t y_len, const double *weights_ptr, size_t weights_len, double *out_ptr, size_t out_len);
 
 /* Embedding runtime: a foreign thread registers its exit hook (its arena is adopted
    by its first allocation), and every refused call leaves a zero sentinel plus this

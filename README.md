@@ -73,6 +73,26 @@ The estimator interpolates between sorted neighbors at index (N−1)p. Use nonem
 
 Native mt_quantiles requires N + Q doubles of separate output storage for N observations and Q requests. The first Q elements contain results. The tail is scratch. Success returns 1. Invalid inputs, insufficient capacity or more than 2³²−1 values return −1 before writes. The iterative heap sort takes O(N log N + Q) time. The WebAssembly adapter counts the copy and workspace toward its 128 MiB cap.
 
+## Weighted regression and forecast validation
+
+Use weightedFit(x, y, weights) and weightedErrors(actual, predicted, weights) with equal-length finite Float64Array inputs. Weights must be finite, nonnegative and include at least one positive value. A fit needs two distinct x values with positive weight. Zero-weight rows are excluded after validating inputs. The scoring command accepts an optional weights array for predictions and baseline. It skips excluded rows when locating the largest absolute miss.
+
+~~~js
+const weights = Float64Array.of(1, 0, 1)
+const fit = lib.weightedFit(Float64Array.of(1,2,3), Float64Array.of(3,99,7), weights)
+// slope 2, intercept 1
+~~~
+
+Weights are normalized by the maximum. Native mt_weighted_fit and mt_weighted_errors write two and three doubles respectively with the same output order as their unweighted versions. Use separate buffers. A bad shape or weight returns −1. A degenerate fit, overflowing intermediate or positive weight that rounds to zero during normalization returns −2.
+
+To test a linear trend on unseen observations, run the following.
+
+~~~sh
+node tools/analyze.mjs examples/backtest.json
+~~~
+
+Supply a finite series in chronological order, an initial training size and a fixed horizon. Each fold fits an unweighted line against sample index on earlier observations, then compares predictions against the last training value repeated over the horizon. Boundaries are zero-based and end-exclusive. Incomplete tails are counted and skipped. The command limits work to 10,000 folds and 50 million training observations across folds.
+
 ## Input contract
 
 The summary uses compensated summation and Welford population variance. Least squares requires paired values and nonconstant x. Matrix inputs use row-major storage and positive dimensions. The browser adapter returns fresh typed arrays and caps scratch space at 128 MiB per call.

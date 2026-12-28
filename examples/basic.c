@@ -10,5 +10,8 @@ int main(void) {
     double probabilities[]={0.75,0.5};
     assert(mt_quantiles(x,3,probabilities,2,out,5)==1);
     assert(out[0]==2.5 && out[1]==2);
+    double w[]={1,0,1};
+    assert(mt_weighted_fit(x,3,y,3,w,3,out,2)==1 && out[0]==2);
+    assert(mt_weighted_errors(x,3,y,3,w,3,out,3)==1 && out[2]==5);
     return 0;
 }
