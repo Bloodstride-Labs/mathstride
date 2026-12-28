@@ -150,3 +150,24 @@ console.log('200 paired reference cases and boundary checks passed')
   assert.throws(()=>lib.mad(arr(NaN)))
   console.log('108 rolling split cases, reset, overflow rollback and MAD passed')
 }
+
+{
+  const training=arr(-999,1,9,5,2,3,5,4,5,5,-999).subarray(1,10)
+  const scaler=lib.fitScaler(training,3)
+  const saved=scaler.means.slice()
+  const normalized=lib.transform(training,scaler)
+  for(let col=0;col<3;col++){
+    const q=lib.summary(normalized.filter((_,i)=>i%3===col))
+    close(q.mean,0)
+    close(q.variance,col===2?0:1)
+  }
+  const original=lib.transform(normalized,scaler,true)
+  for(const [i,x] of training.entries())close(original[i],x)
+  assert.equal(lib.transform(arr(10,20,7),scaler)[2],2)
+  assert.deepEqual(scaler.means,saved)
+  assert.throws(()=>lib.fitScaler(training,2))
+  assert.throws(()=>lib.fitScaler(arr(1,NaN),1))
+  assert.throws(()=>lib.transform(arr(1,2),scaler))
+  assert.throws(()=>lib.transform(arr(1),{means:arr(1),scales:arr(0)}))
+  console.log('Scaling, constant columns, held-out data and inversion passed')
+}

@@ -16,5 +16,8 @@ int main(void) {
     double state[16]={0}, rolling[9], tmp[4];
     assert(mt_rolling(x,3,2,state,16,rolling,9)==1 && rolling[7]==2.5);
     assert(mt_mad(x,3,tmp,4,out,2)==1 && out[0]==2 && out[1]==1);
+    double params[2], transformed[3];
+    assert(mt_scaler(x,3,1,params,2)==1 && params[0]==2);
+    assert(mt_transform(x,3,params,2,0,transformed,3)==1 && transformed[1]==0);
     return 0;
 }
