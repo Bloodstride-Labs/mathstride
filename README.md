@@ -206,3 +206,13 @@ const beta = api.leastSquares(design, Float64Array.of(5,2,4,8), 3)
 ```
 
 Blood updates a triangular factor with Givens rotations using one working row. Use a row-major Float64Array with 1–64 columns and at least as many observations as columns. Scale predictors with very different magnitudes first. The unpivoted solver rejects a diagonal at or below tolerance times the largest diagonal (default 1e-12). This is a rank heuristic. No minimum-norm fallback is provided. Limits are one million rows and 100 million rows × columns² operations. The native output is untouched on failure.
+
+## Regularize correlated measurements
+
+```js
+const model = api.ridge(training, outcomes, 3, {penalty:2})
+const predicted = model.predict(heldOut)
+console.log(model.intercept, model.coefficients)
+```
+
+Use row-major Float64Arrays and omit the intercept column. The model fits its scaler on training data, augments the standardized system with a square-root penalty and solves it with Blood QR. The intercept is unpenalized. Returned coefficients use original units. Prediction reuses private standardized parameters, including for constant columns. The objective is summed squared residuals plus penalty times squared standardized slopes. Set a positive penalty when the design is rank deficient. Use up to 63 predictors within the solver's workspace limits.
