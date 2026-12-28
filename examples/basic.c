@@ -19,5 +19,7 @@ int main(void) {
     double params[2], transformed[3];
     assert(mt_scaler(x,3,1,params,2)==1 && params[0]==2);
     assert(mt_transform(x,3,params,2,0,transformed,3)==1 && transformed[1]==0);
+    double q[]={2.5}, prediction[1];
+    assert(mt_interpolate(x,3,x,3,q,1,0,prediction,1)==1 && prediction[0]==2.5);
     return 0;
 }

@@ -97,6 +97,13 @@ export async function createMathstride(source = new URL('./mathstride.wasm', imp
         if(converged||iteration===maxIterations)return {...model,threshold,converged,iterations:iteration,residuals,weights}
       }
     },
+    interpolate(x,y,probes,{outside='error'}={}){
+      validate(x);validate(y)
+      if(!(probes instanceof Float64Array)||!['error','clamp'].includes(outside))
+        throw TypeError('Expected Float64Array probes and an error or clamp policy')
+      return call([x,y,probes],Float64Array,probes.length,(a,p,n)=>
+        checked(e.mt_interpolate(...a,Number(outside==='clamp'),p,n),n))
+    },
     fitScaler(matrix,columns) {
       validate(matrix)
       positive(columns)
