@@ -18,3 +18,20 @@ test "rectangular product and invalid shape" {
     assert out[0] == 8.0 && out[1] == 18.0
     assert multiply(a,b,2,3,1,mut out) == -1
 }
+
+test "paired data has explicit divisors and a separate constant status" {
+    let x: Vec<f64> = [1000000000001.0,1000000000002.0,1000000000003.0]
+    let y: Vec<f64> = [9.0,7.0,5.0]
+    let out = Vec.filled<f64>(2, 11.0)
+    assert paired(x,y,2,mut out) == -1
+    assert paired(x,y[0..2],0,mut out) == -1
+    assert paired(x,y,1,mut out[0..1]) == -1
+    assert paired(x[0..1],y[0..1],1,mut out) == -1
+    assert out[0] == 11.0 && out[1] == 11.0
+    assert paired(x,y,1,mut out) == 1
+    assert out[0] == -2.0 && out[1] < -0.999999999999
+    assert paired(x,y,0,mut out) == 1 && out[0] == -4.0/3.0
+    assert paired(x[0..1],y[0..1],0,mut out) == 2 && out[0] == 0.0
+    let flat: Vec<f64> = [2.0,2.0,2.0]
+    assert paired(flat,y,1,mut out) == 2 && out[0] == 0.0 && out[1] == 0.0
+}

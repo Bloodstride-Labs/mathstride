@@ -79,3 +79,47 @@ pub fn linear_fit(x: [f64], y: [f64], mut dst: [f64]) -> i32 {
     dst[1] = intercept
     1
 }
+
+// Output [covariance, Pearson r]. Status 2 means r is undefined.
+// Center relative to the first observation to preserve small differences.
+@export("mt_paired")
+pub fn paired(x: [f64], y: [f64], ddof: u32, mut dst: [f64]) -> i32 {
+    let n = x.len
+    if n != y.len || ddof > 1 || n <= ddof.to_u64() || dst.len < 2 ||
+       !finite(x) || !finite(y) { return -1 }
+    let mx: f64 = 0.0
+    let my: f64 = 0.0
+    for i in 0..n {
+        let count = (i+1).to_f64()
+        mx += ((x[i] - x[0]) - mx) / count
+        my += ((y[i] - y[0]) - my) / count
+    }
+    let xx: f64 = 0.0
+    let yy: f64 = 0.0
+    let xy: f64 = 0.0
+    let varies_x = false
+    let varies_y = false
+    for i in 0..n {
+        let a = (x[i] - x[0]) - mx
+        let b = (y[i] - y[0]) - my
+        if x[i] != x[0] { varies_x = true }
+        if y[i] != y[0] { varies_y = true }
+        xx += a * a
+        yy += b * b
+        xy += a * b
+    }
+    if !xx.is_finite() || !yy.is_finite() || !xy.is_finite() { return -2 }
+    if !varies_x || !varies_y {
+        dst[0] = 0.0
+        dst[1] = 0.0
+        return 2
+    }
+    if xx == 0.0 || yy == 0.0 { return -2 }
+    let r = (xy / xx.sqrt()) / yy.sqrt()
+    if !r.is_finite() { return -2 }
+    if r > 1.0 { r = 1.0 }
+    if r < -1.0 { r = -1.0 }
+    dst[0] = xy / (n - ddof.to_u64()).to_f64()
+    dst[1] = r
+    1
+}
