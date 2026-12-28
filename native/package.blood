@@ -1,5 +1,5 @@
 Package {
     name: "mathstride"
     version: "0.1.0"
-    ffi: Ffi { symbols: ["mt_summary", "mt_multiply", "mt_fit", "mt_paired", "mt_errors", "mt_quantiles", "mt_weighted_fit", "mt_weighted_errors", "mt_rolling", "mt_mad", "mt_scaler", "mt_transform", "mt_interpolate"] }
+    ffi: Ffi { symbols: ["mt_summary", "mt_multiply", "mt_fit", "mt_paired", "mt_errors", "mt_quantiles", "mt_weighted_fit", "mt_weighted_errors", "mt_rolling", "mt_mad", "mt_scaler", "mt_transform", "mt_interpolate", "mt_lstsq"] }
 }

@@ -104,6 +104,13 @@ export async function createMathstride(source = new URL('./mathstride.wasm', imp
       return call([x,y,probes],Float64Array,probes.length,(a,p,n)=>
         checked(e.mt_interpolate(...a,Number(outside==='clamp'),p,n),n))
     },
+
+    leastSquares(matrix,targets,columns,{tolerance=1e-12}={}){
+      validate(matrix);validate(targets);positive(columns)
+      if(columns>64||!Number.isFinite(tolerance))throw RangeError('Invalid model options')
+      return call([matrix,targets],Float64Array,columns,(a,p,n)=>
+        checked(e.mt_lstsq(...a,columns,tolerance,p,n),columns))
+    },
     fitScaler(matrix,columns) {
       validate(matrix)
       positive(columns)

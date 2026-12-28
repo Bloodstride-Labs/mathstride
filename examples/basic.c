@@ -21,5 +21,8 @@ int main(void) {
     assert(mt_transform(x,3,params,2,0,transformed,3)==1 && transformed[1]==0);
     double q[]={2.5}, prediction[1];
     assert(mt_interpolate(x,3,x,3,q,1,0,prediction,1)==1 && prediction[0]==2.5);
+    double design[]={1,1,1,2,1,3}, beta[2];
+    assert(mt_lstsq(design,6,y,3,2,1e-12,beta,2)==1);
+    assert(beta[0]>2.99999999 && beta[0]<3.00000001);
     return 0;
 }

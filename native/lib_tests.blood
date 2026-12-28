@@ -110,3 +110,14 @@ test "interpolation preflight and arbitrary order" {
     assert interpolate(x,y,probes,1,mut result)==1
     assert result[0]>3.999999999999 && result[0]<4.000000000001 && result[1]==4.0 && result[2]==2.0
 }
+
+test "fit intercept and slope and reject dependent columns" {
+    let design: Vec<f64> = [1.0,0.0,1.0,1.0,1.0,2.0]
+    let values: Vec<f64> = [3.0,5.0,7.0]
+    let singular=Vec.filled<f64>(6,1.0)
+    let dst=Vec.filled<f64>(2,99.0)
+    assert least_squares(singular,values,2,1e-12,mut dst)==-2 && dst[0]==99.0
+    assert least_squares(design,values,2,1e-12,mut dst)==1
+    assert dst[0]>2.99999999 && dst[0]<3.00000001
+    assert dst[1]>1.99999999 && dst[1]<2.00000001
+}
