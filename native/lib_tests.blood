@@ -100,3 +100,13 @@ test "saved scales transform later observations" {
     params[3] = 0.0
     assert transform(test_row,params,0,mut out)==-1
 }
+
+test "interpolation preflight and arbitrary order" {
+    let x: Vec<f64> = [1.0,3.0,8.0]
+    let y: Vec<f64> = [2.0,6.0,-4.0]
+    let probes: Vec<f64> = [4.0,2.0,0.0]
+    let result=Vec.filled<f64>(3,99.0)
+    assert interpolate(x,y,probes,0,mut result)==-1 && result[0]==99.0
+    assert interpolate(x,y,probes,1,mut result)==1
+    assert result[0]>3.999999999999 && result[0]<4.000000000001 && result[1]==4.0 && result[2]==2.0
+}

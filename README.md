@@ -192,3 +192,7 @@ Use `api.backtest(x, y, {initial:100, window:60, block:10})` with ordered Float6
 ## Calibrate with occasional outliers
 
 Call `api.robustFit(x,y,{delta:1.345,maxIterations:50})` with paired Float64Arrays. Iteratively reweighted Blood least squares caps the influence of large vertical residuals using a fixed Huber threshold based on the first fit’s residual MAD. If the MAD vanishes, a machine-scale floor is used. Inspect converged and iterations before accepting a model. Weights are from the last fit and residuals are observed minus fitted. Extreme predictor leverage can still distort the estimate. The method is intended for finite, nonconstant predictors.
+
+## Resample irregular observations
+
+Use `api.interpolate(times,values,probes,{outside:'clamp'})` on three Float64Arrays. At least two observations are required with strictly increasing timestamps and finite adjacent spans. Blood performs a binary search per probe and preserves probe order. Out-of-range probes reject the whole batch by default. Clamping uses the closest endpoint. No missing values are imputed. For native mt_interpolate use mode 0 to reject or 1 to clamp and a separate output buffer.

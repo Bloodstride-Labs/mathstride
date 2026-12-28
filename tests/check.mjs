@@ -196,3 +196,12 @@ console.log('200 paired reference cases and boundary checks passed')
   assert.throws(()=>lib.robustFit(x,y,{delta:0}))
   assert.equal(lib.robustFit(x,Float64Array.from(x,v=>2*v)).slope,2)
 }
+
+{
+  const x=Float64Array.of(0,3,4),v=Float64Array.of(1,7,2),q=Float64Array.of(3.5,0,1.5,4)
+  assert.deepEqual([...lib.interpolate(x,v,q)],[4.5,1,4,2])
+  assert.throws(()=>lib.interpolate(x,v,Float64Array.of(0,-1)))
+  assert.deepEqual([...lib.interpolate(x,v,Float64Array.of(-1,5),{outside:'clamp'})],[1,2])
+  assert.throws(()=>lib.interpolate(Float64Array.of(0,0,1),v,q))
+  assert.equal(lib.interpolate(x,v,new Float64Array()).length,0)
+}

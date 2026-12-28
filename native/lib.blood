@@ -423,3 +423,39 @@ pub fn transform(x: [f64], params: [f64], inverse: u32, mut out: [f64]) -> i32 {
     }
     1
 }
+
+// Sorted knots, arbitrary probe order. Mode zero rejects extrapolation.
+@export("mt_interpolate")
+pub fn interpolate(x: [f64], y: [f64], probes: [f64], clamp: u32, mut out: [f64]) -> i32 {
+    if x.len<2 || x.len!=y.len || out.len<probes.len || clamp>1 ||
+       !finite(x) || !finite(y) || !finite(probes) { return -1 }
+    let last = x.len-1
+    for i in 1..x.len {
+        if x[i]<=x[i-1] || !(x[i]-x[i-1]).is_finite() { return -1 }
+    }
+    if clamp==0 {
+        for i in 0..probes.len {
+            if probes[i]<x[0] || probes[i]>x[last] { return -1 }
+        }
+    }
+    for i in 0..probes.len {
+        let t = probes[i]
+        if t<=x[0] { out[i]=y[0] }
+        else if t>=x[last] { out[i]=y[last] }
+        else {
+            let lo: u64 = 0
+            let hi = last
+            while hi-lo>1 {
+                let mid = lo+(hi-lo)/2
+                if x[mid]<=t { lo=mid } else { hi=mid }
+            }
+            let ratio = (t-x[lo])/(x[hi]-x[lo])
+            if (y[hi]>=0.0)==(y[lo]>=0.0) {
+                out[i]=y[lo]+ratio*(y[hi]-y[lo])
+            } else {
+                out[i]=y[lo]*(1.0-ratio)+y[hi]*ratio
+            }
+        }
+    }
+    1
+}
