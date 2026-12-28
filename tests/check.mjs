@@ -118,3 +118,35 @@ console.log('200 paired reference cases and boundary checks passed')
   assert.equal(lib.weightedErrors(arr(0,0),arr(1e300,-1e300),arr(1e300,1e300)).rmse,1e300)
   console.log('Weighted fit and error metrics agree with replicated rows')
 }
+
+{
+  const signals=[arr(3,3,3,3),arr(-4,3,-1,8,0,42),arr(1e12,1e12+1,1e12+3,1e12+11,1e12-2)]
+  for(const signal of signals)for(const w of [1,2,3,4,7,16]){
+    const reference=[]
+    for(let i=0;i<signal.length;i++){
+      const part=signal.slice(Math.max(0,i-w+1),i+1)
+      const centered=part.map(v=>v-part[0])
+      const avg=centered.reduce((sum,x)=>sum+x)/part.length
+      const variance=centered.reduce((sum,x)=>sum+(x-avg)**2,0)/part.length
+      reference.push(part.length,part[0]+avg,variance)
+    }
+    const session=lib.rolling(w)
+    for(let i=0;i<=signal.length;i++){
+      session.reset()
+      const got=[...session.push(signal.subarray(0,i)),...session.push(signal.subarray(i))]
+      got.forEach((v,i)=>close(v,reference[i]))
+      assert.equal(got.length,reference.length)
+    }
+  }
+  const rolling=lib.rolling(2)
+  rolling.push(arr(2))
+  assert.throws(()=>rolling.push(arr(1,NaN)))
+  assert.throws(()=>rolling.push(arr(Number.MAX_VALUE,-Number.MAX_VALUE)))
+  assert.deepEqual([...rolling.push(arr(4))],[2,3,1])
+  assert.throws(()=>lib.rolling(0))
+  assert.deepEqual(lib.mad(arr(1,2,3,4,100)),{median:3,mad:1,zeroSpread:false})
+  assert.deepEqual(lib.mad(arr(-4,-2,0,6)),{median:-1,mad:2,zeroSpread:false})
+  assert.equal(lib.mad(arr(7,7,7)).zeroSpread,true)
+  assert.throws(()=>lib.mad(arr(NaN)))
+  console.log('108 rolling split cases, reset, overflow rollback and MAD passed')
+}

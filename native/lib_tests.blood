@@ -69,3 +69,21 @@ test "weighted series ignore excluded outliers" {
     assert weighted_fit(x,y,w,mut out)==1 && out[0]==2.0 && out[1]==1.0
     assert weighted_errors(x,y,w,mut out)==1 && out[0]==3.0 && out[2]==3.0
 }
+
+test "windows persist across batches" {
+    let a: Vec<f64> = [1.0,3.0,5.0]
+    let state = Vec.filled<f64>(16,0.0)
+    let out = Vec.filled<f64>(6,33.0)
+    assert rolling(a,2,mut state,mut out)==-1 && state[0]==0.0
+    assert rolling(a[0..2],2,mut state,mut out)==1
+    assert out[0]==1.0 && out[4]==2.0 && out[5]==1.0
+    assert rolling(a[2..3],2,mut state,mut out)==1
+    assert out[0]==2.0 && out[1]==4.0 && out[2]==1.0
+}
+test "median absolute deviation rejects short workspace" {
+    let a: Vec<f64> = [1.0,2.0,3.0,4.0,100.0]
+    let tmp = Vec.filled<f64>(6,0.0)
+    let out = Vec.filled<f64>(2,0.0)
+    assert mad(a,mut tmp[0..5],mut out)==-1
+    assert mad(a,mut tmp,mut out)==1 && out[0]==3.0 && out[1]==1.0
+}
