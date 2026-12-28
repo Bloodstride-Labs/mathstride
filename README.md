@@ -196,3 +196,13 @@ Call `api.robustFit(x,y,{delta:1.345,maxIterations:50})` with paired Float64Arra
 ## Resample irregular observations
 
 Use `api.interpolate(times,values,probes,{outside:'clamp'})` on three Float64Arrays. At least two observations are required with strictly increasing timestamps and finite adjacent spans. Blood performs a binary search per probe and preserves probe order. Out-of-range probes reject the whole batch by default. Clamping uses the closest endpoint. No missing values are imputed. For native mt_interpolate use mode 0 to reject or 1 to clamp and a separate output buffer.
+
+## Fit several predictors at once
+
+```js
+const design = Float64Array.of(1,1,0, 1,0,1, 1,1,1, 1,2,-1)
+const beta = api.leastSquares(design, Float64Array.of(5,2,4,8), 3)
+// Approximately [3, 2, -1], with an explicit column of ones for the intercept.
+```
+
+Blood updates a triangular factor with Givens rotations using one working row. Use a row-major Float64Array with 1–64 columns and at least as many observations as columns. Scale predictors with very different magnitudes first. The unpivoted solver rejects a diagonal at or below tolerance times the largest diagonal (default 1e-12). This is a rank heuristic. No minimum-norm fallback is provided. Limits are one million rows and 100 million rows × columns² operations. The native output is untouched on failure.

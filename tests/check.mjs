@@ -205,3 +205,13 @@ console.log('200 paired reference cases and boundary checks passed')
   assert.throws(()=>lib.interpolate(Float64Array.of(0,0,1),v,q))
   assert.equal(lib.interpolate(x,v,new Float64Array()).length,0)
 }
+
+{
+  const matrix=Float64Array.of(1,1,0, 1,0,1, 1,1,1, 1,2,-1)
+  const targets=Float64Array.of(5,2,4,8)
+  const beta=lib.leastSquares(matrix,targets,3)
+  for(const [i,v] of [3,2,-1].entries())assert.ok(Math.abs(beta[i]-v)<1e-10)
+  assert.throws(()=>lib.leastSquares(matrix.fill(1),targets,3))
+  assert.throws(()=>lib.leastSquares(matrix,targets,0))
+  assert.throws(()=>lib.leastSquares(matrix,targets,3,{tolerance:NaN}))
+}

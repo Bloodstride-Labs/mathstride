@@ -459,3 +459,58 @@ pub fn interpolate(x: [f64], y: [f64], probes: [f64], clamp: u32, mut out: [f64]
     }
     1
 }
+
+// Stream design rows through Givens rotations. Only the upper triangle,
+// transformed response and a single working row are needed.
+@export("mt_lstsq")
+pub fn least_squares(x: [f64], y: [f64], columns: u32, tolerance: f64, mut out: [f64]) -> i32 {
+    let n=columns.to_u64()
+    if n==0 || n>64 || y.len<n || y.len>1000000 || y.len*n*n>100000000 ||
+       x.len!=n*y.len || out.len<n || !finite(x) || !finite(y) ||
+       !tolerance.is_finite() || tolerance<=0.0 || tolerance>=1.0 { return -1 }
+    let stride=n+1
+    let r=Vec.filled<f64>(stride*n,0.0)
+    let row=Vec.filled<f64>(stride,0.0)
+    for i in 0..y.len {
+        for j in 0..n { row[j]=x[i*n+j] }
+        row[n]=y[i]
+        for j in 0..n {
+            let a=r[j*stride+j]
+            let b=row[j]
+            if b!=0.0 {
+                let abs_b = if b<0.0 { -b } else { b }
+                let scale = if a>abs_b { a } else { abs_b }
+                let u=a/scale
+                let v=b/scale
+                let length=(u*u+v*v).sqrt()
+                let diag=scale*length
+                if !diag.is_finite() || diag==0.0 { return -2 }
+                let c=u/length
+                let s=v/length
+                r[j*stride+j]=diag
+                for k in j+1..stride {
+                    let old=r[j*stride+k]
+                    let value=row[k]
+                    r[j*stride+k]=c*old+s*value
+                    row[k]=c*value-s*old
+                    if !row[k].is_finite() || !r[j*stride+k].is_finite() { return -2 }
+                }
+            }
+        }
+    }
+    let maximum: f64=0.0
+    for j in 0..n {
+        if r[j*stride+j]>maximum { maximum=r[j*stride+j] }
+    }
+    for k in 0..n {
+        let j=n-1-k
+        let diagonal=r[j*stride+j]
+        if diagonal<=tolerance*maximum { return -2 }
+        let rhs=r[j*stride+n]
+        for i in j+1..n { rhs-=r[j*stride+i]*row[i] }
+        row[j]=rhs/diagonal
+        if !row[j].is_finite() { return -2 }
+    }
+    for j in 0..n { out[j]=row[j] }
+    1
+}
