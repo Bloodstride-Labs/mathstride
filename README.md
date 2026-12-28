@@ -6,6 +6,18 @@ Compare paired measurements, summarize numeric data, fit a line and multiply rec
 
 [Implementation roadmap](ROADMAP.md) · [Live demo](https://mathstride.vercel.app/#demo)
 
+## Evaluate forecasts on held-out data
+
+Compare forecast errors against an optional baseline and identify the largest miss. The new Blood kernel computes mean absolute error, root mean squared error and signed bias without directly squaring large residuals.
+
+~~~sh
+node tools/analyze.mjs examples/input.json
+~~~
+
+Run from the repository root with Node.js 22 or newer. The result goes to standard output. Redirect it to a new file to use it in another tool. The command accepts regular files up to 8 MiB. Use equal-length nonempty arrays. Positive bias means overprediction. Positive RMSE improvement means a lower error than the baseline. Ties use the earliest zero-based row. For direct use call lib.errors(actual, predicted) with Float64Array inputs. Native mt_errors writes MAE, RMSE and bias to three doubles. Invalid inputs return −1 and numerical overflow returns −2. Use disjoint buffers.
+
+Import the named function `run` from `./tools/analyze.mjs` for programmatic use. See [the workflow tests](tests/workflow.mjs) for input and output examples.
+
 ## Quickstart
 
 Use Node.js 22+ and the bundled WebAssembly module. No compiler is required for this example.

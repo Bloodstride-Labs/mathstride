@@ -35,3 +35,12 @@ test "paired data has explicit divisors and a separate constant status" {
     let flat: Vec<f64> = [2.0,2.0,2.0]
     assert paired(flat,y,1,mut out) == 2 && out[0] == 0.0 && out[1] == 0.0
 }
+
+test "errors distinguish bias from magnitude" {
+    let a: Vec<f64> = [1.0,3.0]
+    let b: Vec<f64> = [2.0,2.0]
+    let out = Vec.filled<f64>(3,55.0)
+    assert errors(a,b[0..1],mut out) == -1 && out[0] == 55.0
+    assert errors(a,b,mut out) == 1
+    assert out[0] == 1.0 && out[1] == 1.0 && out[2] == 0.0
+}
