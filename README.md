@@ -182,3 +182,7 @@ console.log(Object.keys(api))
 ~~~
 
 The workflow subpath exports run for the file workflow. Use `python tests/package_check.py` for a clean offline installation and consumer check.
+
+## Test a calibration on later observations
+
+Use `api.backtest(x, y, {initial:100, window:60, block:10})` with ordered Float64Arrays. The first fit uses rows 40–99 to predict 100–109. Each fold advances by ten and includes only earlier target observations. The last fold can be shorter. Inspect folds for training offsets, coefficients, MAE, RMSE and prediction bias. Overall metrics weight every held-out row equally. The Blood fitting kernel rejects constant predictors. Choose inputs available at prediction time and sort the data before calling.

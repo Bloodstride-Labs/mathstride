@@ -171,3 +171,17 @@ console.log('200 paired reference cases and boundary checks passed')
   assert.throws(()=>lib.transform(arr(1),{means:arr(1),scales:arr(0)}))
   console.log('Scaling, constant columns, held-out data and inversion passed')
 }
+
+{
+  const x=Float64Array.of(0,1,2,3,4,5,6),y=Float64Array.of(1,3,5,7,9,11,13)
+  const opts={initial:4,block:2}
+  const result=lib.backtest(x,y,opts)
+  assert.equal(result.metrics.rmse,0)
+  assert.equal(result.folds.at(-1).end,7)
+  y[4]+=100
+  const changed=lib.backtest(x,y,opts)
+  assert.deepEqual([...changed.predicted.slice(0,2)],[9,11])
+  assert.notEqual(changed.predicted[2],13)
+  assert.throws(()=>lib.backtest(x,y,{initial:4,window:5}))
+  assert.throws(()=>lib.backtest(x.fill(0),y,opts))
+}
