@@ -96,3 +96,25 @@ console.log('200 paired reference cases and boundary checks passed')
   assert.throws(()=>lib.median(arr()))
   console.log('816 interpolated quantile comparisons and error cases passed')
 }
+
+{
+  const x=arr(1,2,3,4),y=arr(3,4,9,10)
+  for(const scale of [1,1e-250,1e250]){
+    const w=arr(scale,2*scale,0,scale)
+    const a=arr(1,2,2,4),b=arr(3,4,4,10)
+    for(const [fn,weighted] of [['fit','weightedFit'],['errors','weightedErrors']]){
+      for(const [key,value] of Object.entries(lib[fn](a,b)))close(lib[weighted](x,y,w)[key],value)
+      const uniform=lib[weighted](x,y,arr(scale,scale,scale,scale))
+      for(const [key,value] of Object.entries(lib[fn](x,y)))close(uniform[key],value)
+    }
+  }
+  for(const w of [arr(1),arr(0,0,0,0),arr(-1,1,1,1),arr(1,2,NaN,0)]){
+    assert.throws(()=>lib.weightedFit(x,y,w))
+    assert.throws(()=>lib.weightedErrors(x,y,w))
+  }
+  assert.throws(()=>lib.weightedFit(x,y,arr(0,1,0,0)))
+  assert.throws(()=>lib.weightedFit(arr(1,1,2),arr(3,4,5),arr(2,3,0)))
+  assert.equal(lib.weightedErrors(arr(1e308,2),arr(-1e308,5),arr(0,1)).mae,3)
+  assert.equal(lib.weightedErrors(arr(0,0),arr(1e300,-1e300),arr(1e300,1e300)).rmse,1e300)
+  console.log('Weighted fit and error metrics agree with replicated rows')
+}
