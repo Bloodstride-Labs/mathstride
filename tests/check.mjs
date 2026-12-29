@@ -230,3 +230,20 @@ console.log('200 paired reference cases and boundary checks passed')
   const fixed=lib.ridge(x,new Float64Array(4).fill(12),3)
   assert.ok(Math.abs(fixed.intercept-12)<1e-9)
 }
+
+{
+  const x=Float64Array.of(1,2,3,4,5), y=Float64Array.of(5,7,9,12,12)
+  const r=lib.calibrate(x,y,3)
+  assert.deepEqual(r.predicted,Float64Array.of(11,13))
+  assert.deepEqual(r.residuals,Float64Array.of(-1,1))
+  assert.deepEqual(r.calibrated,lib.errors(y.slice(3),r.predicted))
+  assert.deepEqual(r.baseline,lib.errors(y.slice(3),x.slice(3)))
+  y.fill(800,3)
+  assert.deepEqual(lib.calibrate(x,y,3).predicted,r.predicted)
+  assert.throws(()=>lib.calibrate(x,y,5))
+  assert.throws(()=>lib.calibrate(x,y,1))
+  assert.throws(()=>lib.calibrate(x,y.subarray(1),3))
+  assert.throws(()=>lib.calibrate(new Float64Array(5),y,3))
+  y[4]=Infinity
+  assert.throws(()=>lib.calibrate(x,y,3))
+}

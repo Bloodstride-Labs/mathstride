@@ -53,6 +53,18 @@ export async function createMathstride(source = new URL('./mathstride.wasm', imp
   }
   return {
     quantiles,
+    calibrate(readings,reference,train){
+      validate(readings)
+      validate(reference)
+      const held=readings.length-train
+      if(!Number.isInteger(train)||train<2||held<1||reference.length!==readings.length)
+        throw RangeError('Expected paired readings, two training rows and a holdout')
+      const raw=call([readings,reference],Float64Array,8+2*held,(args,p,size)=>
+        checked(e.mt_calibrate(...args,train,p,size),size))
+      const score=i=>({mae:raw[i],rmse:raw[i+1],bias:raw[i+2]})
+      return {slope:raw[0],intercept:raw[1],baseline:score(2),calibrated:score(5),
+        predicted:raw.slice(8,8+held),residuals:raw.slice(8+held)}
+    },
 
     // Hold out each block until every prediction for that block has been made.
     backtest(x,y,{initial,block=1,window=initial}={}){

@@ -514,3 +514,28 @@ pub fn least_squares(x: [f64], y: [f64], columns: u32, tolerance: f64, mut out: 
     for j in 0..n { out[j]=row[j] }
     1
 }
+
+// Fit only the training prefix. Caller discards all output on error.
+@export("mt_calibrate")
+pub fn calibrate(x: [f64], y: [f64], train: u32, mut out: [f64]) -> i32 {
+    let n = x.len
+    let split = train.to_u64()
+    if split < 2 || split >= n || n != y.len || n > 2147483647 { return -1 }
+    let m = n-split
+    if out.len < 8+2*m { return -1 }
+    let fitted = linear_fit(x[0..split],y[0..split],mut out[0..2])
+    if fitted != 1 { return fitted }
+    let baseline = errors(y[split..n],x[split..n],mut out[2..5])
+    if baseline != 1 { return baseline }
+    for j in 0..m {
+        let pred = out[0]*x[split+j]+out[1]
+        if !pred.is_finite() { return -2 }
+        out[8+j] = pred
+        out[8+m+j] = pred-y[split+j]
+    }
+    let score: Vec<f64> = [0.0,0.0,0.0]
+    let status = errors(y[split..n],out[8..8+m],mut score)
+    if status != 1 { return status }
+    for j in 0..3 { out[5+j] = score[j] }
+    1
+}
