@@ -247,3 +247,35 @@ console.log('200 paired reference cases and boundary checks passed')
   y[4]=Infinity
   assert.throws(()=>lib.calibrate(x,y,3))
 }
+
+{
+  const one=lib.covariance(2).push(Float64Array.of(3,7))
+  assert.throws(()=>one.summary())
+  assert.ok(one.summary(0).correlation.every(Number.isNaN))
+  assert.throws(()=>one.merge(one))
+  assert.throws(()=>one.merge(lib.covariance(1)))
+  for(const bad of [[1],[NaN,7],[1e308,2,-1e308,3]])assert.throws(()=>one.push(Float64Array.from(bad)))
+  assert.equal(one.count,1)
+  for(let n=2;n<=100;n++){
+    const m=1+n%7
+    const data=Float64Array.from({length:n*m},(_,i)=>((i*i+13*i)%71)-35)
+    const a=lib.covariance(m),b=lib.covariance(m)
+    const mid=Math.floor(n/2)*m
+    a.push(data.subarray(0,mid)).merge(b.push(data.subarray(mid)))
+    const got=a.summary(1)
+    assert.equal(got.count,n)
+    const columns=Array.from({length:m},(_,j)=>Array.from({length:n},(_,i)=>data[m*i+j]))
+    const means=columns.map(x=>x.reduce((s,v)=>s+v,0)/n)
+    for(let i=0;i<m;i++)for(let j=0;j<m;j++){
+      const sum=columns[i].reduce((s,v,k)=>s+(v-means[i])*(columns[j][k]-means[j]),0)
+      const at=i*m+j
+      assert.ok(Math.abs(got.covariance[at]-sum/(n-1))<1e-9)
+      assert.equal(got.covariance[at],got.covariance[j*m+i])
+      const v=got.covariance[i*m+i],w=got.covariance[j*m+j]
+      if(v&&w)assert.ok(Math.abs(got.correlation[at]-sum/(n-1)/Math.sqrt(v*w))<1e-11)
+    }
+    got.means[0]=Infinity
+    assert.ok(Number.isFinite(a.summary().means[0]))
+  }
+  console.log('99 covariance matrix comparisons and merge error checks passed')
+}
