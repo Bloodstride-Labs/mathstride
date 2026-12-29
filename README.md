@@ -6,6 +6,9 @@ Compare paired measurements, summarize numeric data, fit a line and multiply rec
 
 [Implementation roadmap](ROADMAP.md) · [Live demo](https://mathstride.vercel.app/#demo)
 
+**Try it offline** · [Check a forecast against a baseline](examples/first-run.mjs) · [Find an open starter task](https://github.com/Bloodstride-Labs/mathstride/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-linked%3Apr+label%3A%22good+first+issue%22)
+
+Compare a prediction with a constant baseline and find the first largest error. From this checkout with Node.js 22+, run `node examples/first-run.mjs`. Expect `MAE 0.67, worst row 0`.
 
 **[Open the workbench · Backtest a forecast](https://mathstride.vercel.app/workbench/)**
 
