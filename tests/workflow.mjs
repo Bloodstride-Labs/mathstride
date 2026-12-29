@@ -30,3 +30,6 @@ assert.deepEqual(changed[1].prediction,folds[1].prediction)
 assert.equal(run({...plan,horizon:3}).unusedTail,1)
 assert.throws(()=>run({...plan,horizon:0}))
 assert.throws(()=>run({...plan,weights:[1]}))
+
+// Keep the README example executable from a fresh checkout.
+await import('../examples/first-run.mjs')
