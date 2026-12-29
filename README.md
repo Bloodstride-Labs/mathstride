@@ -219,3 +219,22 @@ Run <code>node examples/calibrate.mjs</code> from this checkout. The held-out me
 Pass two equal-length Float64Arrays and a training row count to <code>api.calibrate(readings, reference, train)</code>. Keep rows chronological. The first train observations fit the line. The remaining observations supply the baseline and calibrated MAE, RMSE and bias. Each residual is prediction minus reference in holdout order.
 
 For mt_calibrate allocate a disjoint output of 8 + 2H doubles for H held-out rows. The layout is slope, intercept, three baseline metrics, three calibrated metrics, predictions and residuals. Require two training rows, nonconstant training inputs and at least one holdout. Status 1 means success. Discard the buffer on a negative status.
+
+## Combine covariance matrices across batches
+
+~~~js
+import {load} from './node.mjs'
+const api = await load()
+const a = api.covariance(2).push(Float64Array.of(1, 4, 1, 4))
+const b = api.covariance(2).push(Float64Array.of(3, 2, 3, 2))
+const report = a.merge(b).summary(0)
+console.log([...report.means])       // [2, 3]
+console.log([...report.covariance])  // [1, -1, -1, 1]
+console.log([...report.correlation]) // [1, -1, -1, 1]
+~~~
+
+Use one row per observation and keep the column order and units consistent. Each push consumes a row-major Float64Array of finite numbers. Processing a batch takes two passes over its values. The accumulator retains the count, means and centered products, so it needs space proportional to the square of the column count. Merge only disjoint observations from accumulators created by the same API instance. The right side remains unchanged.
+
+summary() divides by the sample count minus one. summary(0) gives population covariance. Both return independent row-major matrices. A constant column has undefined correlation, represented by NaN. Input or numerical errors leave the prior accumulator intact. Different merge orders can differ slightly due to rounding.
+
+Use 1 to 64 columns. Each batch is limited to eight million values and 100 million values times columns. The total count must fit a JavaScript safe integer. Native mt_cov_batch and mt_cov_merge write a count, p means and a row-major p by p matrix of unnormalized centered products into a separate buffer. Only merge states produced by these functions. They return 1 on success, −1 for invalid dimensions or inputs and −2 for numerical overflow.

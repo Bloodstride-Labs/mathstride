@@ -539,3 +539,77 @@ pub fn calibrate(x: [f64], y: [f64], train: u32, mut out: [f64]) -> i32 {
     for j in 0..3 { out[5+j] = score[j] }
     1
 }
+
+// Count, column means and a symmetric row-major matrix of centered products.
+// Stage the result before publishing so numerical overflow is recoverable.
+@export("mt_cov_batch")
+pub fn cov_batch(x: [f64], columns: u32, mut dst: [f64]) -> i32 {
+    let p = columns.to_u64()
+    if p == 0 || p > 64 || x.len == 0 || x.len%p != 0 || x.len > 8000000 ||
+       x.len*p > 100000000 || dst.len < 1+p+p*p || !finite(x) { return -1 }
+    let rows = x.len/p
+    let work = Vec.filled<f64>(1+p+p*p,0.0)
+    work[0] = rows.to_f64()
+    for i in 0..rows {
+        let seen = (i+1).to_f64()
+        for j in 0..p {
+            let shifted = x[i*p+j]-x[j]
+            work[1+j] += (shifted-work[1+j])/seen
+        }
+    }
+    let centered = Vec.filled<f64>(p,0.0)
+    for i in 0..rows {
+        for j in 0..p { centered[j] = (x[i*p+j]-x[j])-work[1+j] }
+        for j in 0..p {
+            for k in 0..(j+1) {
+                work[1+p+j*p+k] += centered[j]*centered[k]
+            }
+        }
+    }
+    for j in 0..p {
+        work[1+j] += x[j]
+        for k in 0..j { work[1+p+k*p+j] = work[1+p+j*p+k] }
+    }
+    if !finite(work) { return -2 }
+    for i in 0..work.len() { dst[i] = work[i] }
+    1
+}
+
+priv fn cov_state(x: [f64], p: u64) -> bool {
+    if x.len != 1+p+p*p || !finite(x) || x[0] < 1.0 || x[0] > 9007199254740991.0 { return false }
+    if x[0].to_u64().to_f64() != x[0] { return false }
+    for j in 0..p {
+        if x[1+p+j*p+j] < 0.0 { return false }
+        for k in 0..j {
+            if x[1+p+j*p+k] != x[1+p+k*p+j] { return false }
+        }
+    }
+    true
+}
+
+// Parallel covariance identity. Preserve the between-partition term even
+// when both partitions are individually constant.
+@export("mt_cov_merge")
+pub fn cov_merge(a: [f64], b: [f64], columns: u32, mut dst: [f64]) -> i32 {
+    let p = columns.to_u64()
+    if p == 0 || p > 64 || !cov_state(a,p) || !cov_state(b,p) ||
+       a[0]+b[0] > 9007199254740991.0 || dst.len < a.len { return -1 }
+    let work = Vec.filled<f64>(a.len,0.0)
+    let delta = Vec.filled<f64>(p,0.0)
+    work[0] = a[0]+b[0]
+    let ratio = b[0]/work[0]
+    let cross = a[0]*ratio
+    for j in 0..p {
+        delta[j] = b[1+j]-a[1+j]
+        work[1+j] = a[1+j]+delta[j]*ratio
+        for k in 0..(j+1) {
+            let ix = 1+p+j*p+k
+            let value = a[ix]+b[ix]+delta[j]*delta[k]*cross
+            work[ix] = value
+            work[1+p+k*p+j] = value
+        }
+    }
+    if !finite(work) { return -2 }
+    for i in 0..work.len() { dst[i] = work[i] }
+    1
+}

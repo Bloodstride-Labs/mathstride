@@ -27,5 +27,9 @@ int main(void) {
     double calibration[10];
     assert(mt_calibrate(x,3,y,3,2,calibration,10)==1);
     assert(calibration[8]==9 && calibration[5]==0);
+    double pair_a[]={1,4},pair_b[]={3,2},a_state[7],b_state[7],merged[7];
+    assert(mt_cov_batch(pair_a,2,2,a_state,7)==1 && mt_cov_batch(pair_b,2,2,b_state,7)==1);
+    assert(mt_cov_merge(a_state,7,b_state,7,2,merged,7)==1);
+    assert(merged[0]==2.0 && merged[4]==-2.0 && merged[6]==2.0);
     return 0;
 }

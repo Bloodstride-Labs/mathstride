@@ -134,3 +134,21 @@ test "holdout scores use only earlier labels to fit" {
     assert calibrate(x,[5.0,7.0,10.0,13.0],2,mut out) == 1
     assert out[0] == 2.0 && out[1] == 3.0 && out[11] == -2.0
 }
+
+test "merge correlated partitions without losing the between-batch term" {
+    let a = Vec.filled<f64>(7,0.0)
+    let b = Vec.filled<f64>(7,0.0)
+    let out = Vec.filled<f64>(7,91.0)
+    assert cov_batch([1.0,4.0,1.0,4.0],2,mut a) == 1
+    assert cov_batch([3.0,2.0,3.0,2.0],2,mut b) == 1
+    assert cov_batch([1.0],2,mut out) == -1
+    assert cov_batch([1e308,-1e308],1,mut out) == -2
+    assert cov_merge(a,b,1,mut out) == -1
+    assert cov_merge(a,b,2,mut out[0..6]) == -1
+    assert out[0] == 91.0
+    assert cov_merge(a,b,2,mut out) == 1
+    assert out[0] == 4.0 && out[1] == 2.0 && out[2] == 3.0
+    assert out[3] == 4.0 && out[4] == -4.0 && out[5] == -4.0 && out[6] == 4.0
+    a[4] = 7.0
+    assert cov_merge(a,b,2,mut out) == -1
+}
