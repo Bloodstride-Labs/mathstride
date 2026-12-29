@@ -22,6 +22,7 @@
 extern "C" {
 #endif
 
+extern int32_t mt_calibrate(const double *x_ptr, size_t x_len, const double *y_ptr, size_t y_len, uint32_t train, double *out_ptr, size_t out_len);
 extern int32_t mt_errors(const double *actual_ptr, size_t actual_len, const double *predicted_ptr, size_t predicted_len, double *out_ptr, size_t out_len);
 extern int32_t mt_fit(const double *x_ptr, size_t x_len, const double *y_ptr, size_t y_len, double *dst_ptr, size_t dst_len);
 extern int32_t mt_interpolate(const double *x_ptr, size_t x_len, const double *y_ptr, size_t y_len, const double *probes_ptr, size_t probes_len, uint32_t clamp, double *out_ptr, size_t out_len);

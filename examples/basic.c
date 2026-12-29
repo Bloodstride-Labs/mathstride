@@ -24,5 +24,8 @@ int main(void) {
     double design[]={1,1,1,2,1,3}, beta[2];
     assert(mt_lstsq(design,6,y,3,2,1e-12,beta,2)==1);
     assert(beta[0]>2.99999999 && beta[0]<3.00000001);
+    double calibration[10];
+    assert(mt_calibrate(x,3,y,3,2,calibration,10)==1);
+    assert(calibration[8]==9 && calibration[5]==0);
     return 0;
 }

@@ -211,3 +211,11 @@ console.log(model.intercept, model.coefficients)
 ```
 
 Use row-major Float64Arrays and omit the intercept column. The model fits its scaler on training data, augments the standardized system with a square-root penalty and solves it with Blood QR. The intercept is unpenalized. Returned coefficients use original units. Prediction reuses private standardized parameters, including for constant columns. The objective is summed squared residuals plus penalty times squared standardized slopes. Set a positive penalty when the design is rank deficient. Use up to 63 predictors within the solver's workspace limits.
+
+## Score a calibration against unchanged readings
+
+Run <code>node examples/calibrate.mjs</code> from this checkout. The held-out mean absolute error drops from 7.5 to 1 in this constructed example. A fitted line can also make performance worse.
+
+Pass two equal-length Float64Arrays and a training row count to <code>api.calibrate(readings, reference, train)</code>. Keep rows chronological. The first train observations fit the line. The remaining observations supply the baseline and calibrated MAE, RMSE and bias. Each residual is prediction minus reference in holdout order.
+
+For mt_calibrate allocate a disjoint output of 8 + 2H doubles for H held-out rows. The layout is slope, intercept, three baseline metrics, three calibrated metrics, predictions and residuals. Require two training rows, nonconstant training inputs and at least one holdout. Status 1 means success. Discard the buffer on a negative status.
